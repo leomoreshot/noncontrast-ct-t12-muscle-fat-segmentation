@@ -253,7 +253,7 @@ if __name__ == "__main__":
     parser.add_argument("--output", type=str, default="results", help="Path to output file or folder for segmentation results (default: results)")
     parser.add_argument("--save_probabilities", type=bool, default=False, help="Whether to save probability maps (default: False)")
     parser.add_argument("--overwrite", type=bool, default=False, help="Whether to overwrite existing predictions (default: False)")
-    parser.add_argument("--checkpoint_type", type=str, default="best", help="Specify 'best' to use checkpoint_best.pth or 'final' to use checkpoint_final.pth (default: final)")
+    parser.add_argument("--checkpoint_type", type=str, default="final", help="Specify 'best' to use checkpoint_best.pth or 'final' to use checkpoint_final.pth (default: final)")
     parser.add_argument("--body_composition_type", type=str, default="2D", help="Specify '2D' for 2D body composition, '3D' for 3D body composition, 'both' for both, 'None' for no body composition (default: 2D)")
     parser.add_argument("--output_body_composition", type=str, help="Path to output body composition metric file. If --output is a folder, this will be set to the same folder. Otherwise, it defaults to 'results'.""Path to output body composition metric file")
     parser.add_argument("--maxprocesses", type=int, default=4, help="number of parallel processes for preprocessing and segmentation export")

@@ -1,134 +1,90 @@
-# CT Muscle and Fat Segmentation for Skeletal Muscle, SAT, VAT, and Muscular Fat
+# 平扫 CT 肌肉与脂肪自动分割（T12 水平）
 
-**By [Yaqian Chen](https://scholar.google.com/citations?user=iegKFuQAAAAJ&hl=en), [Hanxue Gu](https://scholar.google.com/citations?user=aGjCpQUAAAAJ&hl=en&oi=ao), [Yuwen Chen](https://scholar.google.com/citations?user=61s49p0AAAAJ&hl=en&oi=ao), [Jicheng Yang](https://scholar.google.com/citations?user=jGv3bRUAAAAJ&hl=en&oi=ao), [Haoyu Dong](https://scholar.google.com/citations?user=eZVEUCIAAAAJ&hl=en&oi=ao), [Joseph Y. Cao](#), [Adrian Camarena](#), [Christopher Mantyh](#), [Roy Colglazier](#), and [Maciej Mazurowski](https://scholar.google.com/citations?user=HlxjJPQAAAAJ&hl=en&oi=ao)**
+从平扫 CT 中自动分割骨骼肌、皮下脂肪（SAT）、内脏脂肪（VAT）与肌内脂肪，并计算 **T12 单层**身体成分指标。
 
-Please email [yaqian.chen@duke.edu](mailto:yaqian.chen@duke.edu) for any problem with this code.
----
-[![arXiv](https://img.shields.io/badge/arXiv-2502.09779-b31b1b.svg)](https://arxiv.org/abs/2502.09779)
+> **代码来源与致谢**：本项目改编自 [mazurowski-lab/CT-Muscle-and-Fat-Segmentation](https://github.com/mazurowski-lab/CT-Muscle-and-Fat-Segmentation)。感谢原作者 Yaqian Chen、Hanxue Gu、Yuwen Chen、Jicheng Yang、Haoyu Dong、Joseph Y. Cao、Adrian Camarena、Christopher Mantyh、Roy Colglazier、Maciej Mazurowski 的开源工作。
+> 原论文：*Automated Muscle and Fat Segmentation in Computed Tomography for Comprehensive Body Composition Analysis*（[arXiv:2502.09779](https://arxiv.org/abs/2502.09779)）。
 
-Download the required pre-trained model weights from [this Google Drive folder](https://drive.google.com/drive/folders/1q3_v4a-P9hIAphnOhhuSoL5FcJ7IIsDX?usp=sharing). Make sure to select the appropriate files for your configuration.
+## 与原版的差异
 
-This is the official code for our paper:  
-**Automated Muscle and Fat Segmentation in Computed Tomography for Comprehensive Body Composition Analysis**
+| 项 | 原版 | 本版 |
+|----|------|------|
+| 分析水平 | L3 单层 2D + T12–L4 三维 | **T12 单层 2D** |
+| 椎体检测 | T12 / L3 / L4 | 仅 T12 |
+| 默认 body_composition_type | both | 2D |
+| 默认 checkpoint_type | best | final |
 
-<img width="1000" alt="Screenshot 2025-02-13 at 3 17 37 AM" src="https://github.com/user-attachments/assets/6a5db7af-a005-4779-82e3-4d5242ba12d1" />
+## 环境安装
 
-where we developed an open-source method for segmenting skeletal muscle, subcutaneous adipose tissue (SAT), and visceral adipose tissue (VAT) across the chest, abdomen, and pelvis in axial CT images.This method provides various body composition metrics, including muscle density, visceral-to-subcutaneous fat (VAT/SAT) ratio, muscle area/volume, and skeletal muscle index (SMI). It supports both 2D assessments at the L3 level and 3D assessments spanning from T12 to L4.
+> 完整步骤见 `部署指南.md`。两个关键点：
+> - **GPU 版 torch**：Windows 上 `pip install torch` 默认装 CPU 版，需指定 CUDA 源：
+>   ```bash
+>   pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cu121
+>   ```
+> - 其余依赖（已验证版本）：
+>   ```bash
+>   pip install nnunetv2==2.6.4 totalsegmentator==2.12.0 nibabel==5.4.0 batchgenerators==0.25.1 SimpleITK==2.5.3 pandas==2.2.3 numpy==2.2.6 matplotlib==3.10.1
+>   ```
 
----
-Below is the tutorial that explains how to use our automated muscle and fat segmentation tool.  
-## 1) Installation
-1. First, create a new conda environment:
-```python
-conda create -n muscle_seg python=3.12
-conda activate muscle_se
-```
-2. Install required packages:
-```python
-pip install -r requirements.txt
-```
-## Script Overview
+## 模型权重
 
-The script (`predict_muscle_fat.py`) performs three main tasks:
-1. Muscle and fat segmentation using nnUNet
-2. Vertebrae detection using TotalSegmentator
-3. Body composition analysis (2D at L3 level and/or 3D between T12-L4)
+- **肌肉/脂肪 nnUNet 权重**（`checkpoint_final.pth`，约 848MB）：从 [Google Drive](https://drive.google.com/drive/folders/1q3_v4a-P9hIAphnOhhuSoL5FcJ7IIsDX?usp=sharing) 下载，放到 `nnUNetTrainer__nnUNetResEncUNetXLPlans__2d/fold_5/checkpoint_final.pth`（仓库 git 中不含权重）。
+- **TotalSegmentator 权重**：首次运行自动下载（约 3.2GB，需联网）。
 
-## Usage
+## 使用
 
-### Basic Command
 ```bash
-python predict_muscle_fat.py --input <input_path> --output <output_path>
-```
-
-### Command Line Arguments
-| Argument | Description | Default |
-|----------|-------------|---------|
-| `--input` | Path to input NIfTI file or folder | "demo" |
-| `--output` | Path for saving segmentation results | "results" |
-| `--save_probabilities` | Save probability maps | False |
-| `--overwrite` | Overwrite existing predictions | False |
-| `--checkpoint_type` | Use 'best' or 'final' checkpoint | "final" |
-| `--body_composition_type` | Choose '2D', '3D', 'both', or 'None' | "both" |
-| `--output_body_composition` | Path for body composition metrics | None |
-
-### Examples
-
-1. Process a single file:
-```bash
+# 单个文件
 python predict_muscle_fat.py --input patient001.nii.gz --output results/
+
+# 整个文件夹
+python predict_muscle_fat.py --input dataset/images/ --output results/
 ```
 
-2. Process a directory of images:
-```bash
-python predict_muscle_fat.py --input dataset/images/ --output results/ --body_composition_type both
+注意：
+- **必须在仓库根目录下运行**（脚本按相对路径找权重）。
+- **输出目录不要和输入放同一目录**（否则分割结果会用同名覆盖输入）。
+
+### 命令行参数
+
+| 参数 | 说明 | 默认值 |
+|------|------|--------|
+| `--input` | 输入 NIfTI 文件或文件夹 | demo |
+| `--output` | 输出目录 | results |
+| `--checkpoint_type` | 使用 `best` 或 `final` 权重 | final |
+| `--body_composition_type` | `2D` / `3D` / `both` / `None` | 2D |
+| `--save_probabilities` | 是否保存概率图 | False |
+| `--overwrite` | 覆盖已有预测 | False |
+| `--maxprocesses` | 预处理/导出的并行进程数 | 4 |
+
+## 输出结构
+
+```
+<输出目录>/
+├── <文件名>.nii.gz                         # 肌肉/脂肪分割（1=肌肉 2=SAT 3=VAT 4=肌内脂肪）
+├── <文件名>_vertebrae_segmentation/
+│   └── vertebrae_T12.nii.gz                # T12 椎体掩膜
+└── body_composition_2d.csv                 # T12 单层指标
 ```
 
-3. Use best checkpoint and save probabilities:
-```bash
-python predict_muscle_fat.py --input dataset/images/ --output results/ --checkpoint_type best --save_probabilities True
-```
-## Output Structure
+## 指标（T12 单层）
 
-### Directory Structure
-```
-output_path/
-├── input_name_segmentation.nii.gz    # Muscle/fat segmentation
-└── input_name_vertebrae_segmentation/  # Vertebrae segmentation
-    ├── vertebrae_T12.nii.gz
-    ├── vertebrae_L3.nii.gz
-    └── vertebrae_L4.nii.gz
-```
+| 指标 | 说明 |
+|------|------|
+| `muscle_area_mm2` | 肌肉面积 |
+| `muscle_density_hu` | 肌肉平均密度（HU） |
+| `sfat_area_mm2` | 皮下脂肪面积 |
+| `vfat_area_mm2` | 内脏脂肪面积 |
+| `mfat_area_mm2` | 肌内脂肪面积 |
+| `total_fat_area_mm2` | 总脂肪面积 |
+| `body_area_mm2` | 身体总面积 |
 
-### Body Composition Files
-```
-output_path/
-├── body_composition_2d.csv   # L3-level metrics
-└── body_composition_3d.csv   # T12-L4 metrics
-```
+## 输入要求
 
-## Metrics
+- NIfTI 格式（`.nii.gz`）
+- 轴位方向
+- 图像需覆盖 T12 椎体（否则椎体检测会缺失）
 
-### 2D Metrics (at L3)
-- `muscle_area_mm2`: Muscle area at L3 level
-- `muscle_density_hu`: Average muscle density in Hounsfield units
-- `sfat_area_mm2`: Subcutaneous fat area
-- `vfat_area_mm2`: Visceral fat area
-- `mfat_area_mm2`: Muscle fat area
-- `total_fat_area_mm2`: Total fat area
-- `body_area_mm2`: Total body area
+## 许可
 
-### 3D Metrics (T12-L4)
-- `muscle_volume_mm3`: Muscle volume
-- `muscle_density_hu`: Average muscle density
-- `sfat_volume_mm3`: Subcutaneous fat volume
-- `vfat_volume_mm3`: Visceral fat volume
-- `mfat_volume_mm3`: Muscle fat volume
-- `total_fat_volume_mm3`: Total fat volume
-- `body_volume_mm3`: Total body volume
-- `body_height_mm`: Height between T12 and L4
-
-## Tips and Troubleshooting
-### Input Data Requirements
-- Use NIfTI format (.nii.gz)
-- Ensure proper orientation (typically axial)
-- Check image quality and contrast
-- Check image direction (align with TotalSegmentator requirement)
-### Common Issues
-| Issue | Solution |
-|-------|----------|
-| Missing vertebrae | Check image coverage |
-| Vertebrae segmentation errors | Verify image orientation |
-
-This tool combines state-of-the-art deep learning models for accurate muscle and fat analysis in medical images. For more information, please refer to the documentation of [nnUNet](https://github.com/MIC-DKFZ/nnUNet) and [TotalSegmentator](https://github.com/wasserth/TotalSegmentator).
-
-Shield: [![CC BY-NC 4.0][cc-by-nc-shield]][cc-by-nc]
-
-This work is licensed under a
-[Creative Commons Attribution-NonCommercial 4.0 International License][cc-by-nc].
-
-[![CC BY-NC 4.0][cc-by-nc-image]][cc-by-nc]
-
-[cc-by-nc]: https://creativecommons.org/licenses/by-nc/4.0/
-[cc-by-nc-image]: https://licensebuttons.net/l/by-nc/4.0/88x31.png
-[cc-by-nc-shield]: https://img.shields.io/badge/License-CC%20BY--NC%204.0-lightgrey.svg
+原项目采用 [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/) 许可，本改编版沿用相同许可，仅供非商业用途。
