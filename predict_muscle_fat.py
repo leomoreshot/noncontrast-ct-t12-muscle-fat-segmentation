@@ -22,13 +22,13 @@ def segment_vertebrae(input_path, output_path):
     
     # Use specific options to avoid environment issues
     command = (f"TotalSegmentator -i {input_path} -o {output_path} "
-              f"--roi_subset vertebrae_T12 vertebrae_L3 vertebrae_L4")
+              f"--roi_subset vertebrae_T12")
     print(f"Running command: {command}")
     os.system(command)
         
 def calculate_2D_metrics(input_nii, segmentation_nii, vertebrae_path):
     """
-    Calculate 2D body composition metrics at L3 level
+    Calculate 2D body composition metrics at T12 level
     """
     # Load images
     img = nib.load(input_nii)
@@ -37,16 +37,16 @@ def calculate_2D_metrics(input_nii, segmentation_nii, vertebrae_path):
     # Get spacing information
     spacing = img.header.get_zooms()
     
-    # Load L3 vertebra mask
-    l3_mask = nib.load(os.path.join(vertebrae_path, "vertebrae_L3.nii.gz"))
+    # Load T12 vertebra mask
+    t12_mask = nib.load(os.path.join(vertebrae_path, "vertebrae_T12.nii.gz"))
     
-    # Find the L3 slice
-    l3_data = l3_mask.get_fdata()
-    l3_slice = np.argmax(np.sum(l3_data, axis=(0,1)))
+    # Find the T12 slice
+    t12_data = t12_mask.get_fdata()
+    t12_slice = np.argmax(np.sum(t12_data, axis=(0,1)))
     
-    # Get the image data at L3 level
-    img_data = img.get_fdata()[:,:,l3_slice]
-    seg_data = seg.get_fdata()[:,:,l3_slice]
+    # Get the image data at T12 level
+    img_data = img.get_fdata()[:,:,t12_slice]
+    seg_data = seg.get_fdata()[:,:,t12_slice]
     
     # Calculate metrics
     metrics = {
@@ -254,7 +254,7 @@ if __name__ == "__main__":
     parser.add_argument("--save_probabilities", type=bool, default=False, help="Whether to save probability maps (default: False)")
     parser.add_argument("--overwrite", type=bool, default=False, help="Whether to overwrite existing predictions (default: False)")
     parser.add_argument("--checkpoint_type", type=str, default="best", help="Specify 'best' to use checkpoint_best.pth or 'final' to use checkpoint_final.pth (default: final)")
-    parser.add_argument("--body_composition_type", type=str, default="both", help="Specify '2D' for 2D body composition, '3D' for 3D body composition, 'both' for both, 'None' for no body composition (default: both)")
+    parser.add_argument("--body_composition_type", type=str, default="2D", help="Specify '2D' for 2D body composition, '3D' for 3D body composition, 'both' for both, 'None' for no body composition (default: 2D)")
     parser.add_argument("--output_body_composition", type=str, help="Path to output body composition metric file. If --output is a folder, this will be set to the same folder. Otherwise, it defaults to 'results'.""Path to output body composition metric file")
     parser.add_argument("--maxprocesses", type=int, default=4, help="number of parallel processes for preprocessing and segmentation export")
     parser.add_argument("--num_parts", type=int, default=1, help="Number of parts to split the prediction workload into. Use this for parallel prediction across multiple processes or nodes.")
